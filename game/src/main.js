@@ -453,9 +453,9 @@ window.addEventListener('keydown', (event) => {
 loadStars();
 const SHOTS = {
   cover: { level: 0, found: 4, score: 1450, combo: 4, time: 107, message: 'Found! The sign star became a heart  +175' },
-  fair: { level: 6, found: 4, score: 1250, combo: 4, time: 104, message: 'Found! The big balloon changed its stripes  +175' },
+  harbor: { level: 1, found: 3, score: 950, combo: 3, time: 121, message: 'Found! The lighthouse stripes changed  +150' },
   cabin: { level: 2, found: 5, score: 1900, combo: 5, time: 88, lens: true, mouse: { x: 1128, y: 512 }, message: 'Lens on — zoom into either picture (Z)' },
-  panda: { level: 7, found: 3, score: 950, combo: 3, time: 96, difficulty: 2, hint: true, message: 'EXPERT — the gold ring hides one difference…' },
+  bookshop: { level: 4, found: 2, score: 620, combo: 2, time: 134, hint: true, message: 'The gold ring hides one difference…' },
 };
 if (shotMode && SHOTS[shotMode]) {
   const s = SHOTS[shotMode];
