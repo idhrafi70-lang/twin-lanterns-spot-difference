@@ -1,4 +1,4 @@
-// Six hand-painted scenes. Each painter draws the same picture twice; on the
+// Nine hand-painted scenes. Each painter draws the same picture twice; on the
 // right ("twin") picture, every active difference index changes one detail.
 // Scene space is 592 x 500 for both panels, so a difference has one address.
 export const SCENE_W = 592;
@@ -706,6 +706,256 @@ function paintCove(c, twin, t) {
   person(c, 548, 492, 0.78, '#ff8fa3', '#c98a5e', '#ffd93b');
 }
 
+// ---------------------------------------------------------------- balloons
+function balloon(c, x, y, s, a, b, t) {
+  const bob = Math.sin(t * 0.9 + x * 0.05) * 4;
+  y += bob;
+  ell(c, x, y, 46 * s, 56 * s, a);
+  ell(c, x, y, 28 * s, 56 * s, b);
+  ell(c, x, y, 11 * s, 56 * s, a);
+  c.strokeStyle = 'rgba(70,40,30,.5)'; c.lineWidth = 2.4 * s;
+  [-34, 34].forEach((dx) => { c.beginPath(); c.moveTo(x + dx * s, y + 42 * s); c.lineTo(x + dx * 0.36 * s, y + 82 * s); c.stroke(); });
+  rr(c, x - 17 * s, y + 80 * s, 34 * s, 26 * s, 5 * s); c.fillStyle = '#8a5a34'; c.fill();
+  c.fillStyle = 'rgba(255,255,255,.28)'; c.fillRect(x - 17 * s, y + 88 * s, 34 * s, 5 * s);
+}
+function paintBalloons(c, twin, t) {
+  sky(c, '#7ec8e8', '#cdeffb', '#ffe8bd', 330);
+  circ(c, 508, 72, 34, twin(2) ? '#ffb703' : '#ffd93b');
+  circ(c, 508, 72, 50, 'rgba(255,220,110,.32)');
+  if (twin(2)) {
+    circ(c, 496, 64, 4, '#7a4b02'); circ(c, 520, 64, 4, '#7a4b02');
+    c.beginPath(); c.arc(508, 76, 14, 0.25, Math.PI - 0.25); c.strokeStyle = '#7a4b02'; c.lineWidth = 4; c.stroke();
+  }
+  cloud(c, 120 + Math.sin(t * 0.16) * 7, 62, 0.95, 'rgba(255,255,255,.95)');
+  cloud(c, 360, 44, 0.7, 'rgba(255,255,255,.9)');
+  if (!twin(8)) { bird(c, 262, 96, 0.95, '#2c5d6b'); bird(c, 310, 76, 0.72, '#2c5d6b'); }
+  else bird(c, 310, 76, 0.72, '#2c5d6b');
+  // mountains + patchwork fields
+  poly(c, [[0, 330], [90, 196], [190, 330]], '#7d9bb8');
+  poly(c, [[62, 232], [90, 196], [120, 232], [102, 224], [88, 236], [76, 224]], '#ffffff');
+  poly(c, [[130, 330], [252, 214], [380, 330]], '#93aec6');
+  poly(c, [[224, 248], [252, 214], [284, 248], [264, 240], [250, 254], [238, 240]], '#ffffff');
+  poly(c, [[330, 330], [462, 226], [592, 330]], '#7d9bb8');
+  c.fillStyle = '#8fce62'; c.fillRect(0, 322, SCENE_W, 178);
+  poly(c, [[0, 386], [210, 356], [300, 500], [0, 500]], '#a8dc74');
+  poly(c, [[330, 356], [592, 380], [592, 500], [430, 500]], '#f2d06b');
+  poly(c, [[238, 500], [300, 402], [340, 402], [356, 500]], '#57b6d8');
+  const rnd = mulberry32(131);
+  for (let i = 0; i < 46; i++) circ(c, rnd() * SCENE_W, 382 + rnd() * 108, 2.4, i % 3 ? 'rgba(255,255,255,.75)' : '#ff8fa3');
+  // balloons (diff 0 stripes, diff 1 small balloon gone)
+  balloon(c, 150, 138, 1.05, twin(0) ? '#2a9d8f' : '#ff6b5e', twin(0) ? '#ffd166' : '#fff3e0', t);
+  if (!twin(1)) balloon(c, 402, 112, 0.62, '#7b5ea7', '#ffb3c7', t + 2);
+  balloon(c, 520, 196, 0.5, '#ff9f43', '#57b6ff', t + 4);
+  // barn (diff 3 roof) + windmill (diff 4 blade colour)
+  c.fillStyle = '#c94f43'; c.fillRect(62, 376, 118, 82);
+  poly(c, [[48, 380], [121, 326], [194, 380]], twin(3) ? '#2a9d8f' : '#7a3b2e');
+  c.fillStyle = '#fff3e0'; c.fillRect(102, 406, 38, 52);
+  line(c, 102, 406, 140, 458, '#c94f43', 5); line(c, 140, 406, 102, 458, '#c94f43', 5);
+  windowLit(c, 74, 392, 24, 24, true); windowLit(c, 146, 392, 24, 24, true);
+  poly(c, [[486, 458], [506, 340], [526, 458]], '#e8dcc3');
+  const wa = t * 0.55;
+  for (let i = 0; i < 4; i++) {
+    const a = wa + (i * Math.PI) / 2;
+    poly(c, [[506, 338], [506 + Math.cos(a) * 58, 338 + Math.sin(a) * 58],
+      [506 + Math.cos(a + 0.32) * 50, 338 + Math.sin(a + 0.32) * 50]],
+      twin(4) && i === 0 ? '#ff6b5e' : '#fff7e6');
+  }
+  circ(c, 506, 338, 9, '#8a5a34');
+  // apple tree (diff 6), sheep (diff 5), sign (diff 7)
+  c.fillStyle = '#7a4b2a'; c.fillRect(252, 398, 13, 58);
+  circ(c, 258, 372, 48, '#3e9e6b'); circ(c, 224, 392, 34, '#57b87a'); circ(c, 294, 392, 34, '#359e64');
+  [[232, 360], [268, 346], [292, 380], [244, 394], [276, 402]].forEach(([x, y]) =>
+    circ(c, x, y, 7, twin(6) ? '#ffd93b' : '#ff4757'));
+  if (!twin(5)) {
+    ell(c, 402, 448, 30, 20, '#ffffff'); circ(c, 382, 436, 15, '#fff'); circ(c, 416, 434, 15, '#fff');
+    circ(c, 434, 442, 11, '#4a4038'); circ(c, 437, 439, 2.4, '#fff');
+    line(c, 388, 464, 388, 480, '#4a4038', 5); line(c, 418, 464, 418, 480, '#4a4038', 5);
+  }
+  ell(c, 150, 478, 24, 15, '#ffffff'); circ(c, 172, 472, 9, '#4a4038');
+  line(c, 140, 490, 140, 500, '#4a4038', 4); line(c, 162, 490, 162, 500, '#4a4038', 4);
+  line(c, 36, 500, 36, 440, '#8a5a34', 7);
+  rr(c, 8, 408, 58, 38, 8); c.fillStyle = '#fff3e0'; c.fill();
+  if (twin(7)) heart(c, 37, 428, 13, '#ff6fa5'); else star(c, 37, 427, 14, '#ffb703');
+  person(c, 556, 492, 0.82, '#57b6ff', '#c98a5e', '#ff6b5e');
+}
+
+// ---------------------------------------------------------------- panda
+function panda(c, x, y, s, bow) {
+  ell(c, x, y, 42 * s, 36 * s, '#ffffff');
+  circ(c, x - 30 * s, y - 52 * s, 15 * s, '#2c2c3a');
+  circ(c, x + 30 * s, y - 52 * s, 15 * s, '#2c2c3a');
+  circ(c, x, y - 38 * s, 34 * s, '#ffffff');
+  ell(c, x - 14 * s, y - 42 * s, 9 * s, 13 * s, '#2c2c3a', 0.5);
+  ell(c, x + 14 * s, y - 42 * s, 9 * s, 13 * s, '#2c2c3a', -0.5);
+  circ(c, x - 13 * s, y - 44 * s, 3.4 * s, '#fff'); circ(c, x + 13 * s, y - 44 * s, 3.4 * s, '#fff');
+  ell(c, x, y - 28 * s, 6 * s, 4.4 * s, '#2c2c3a');
+  c.beginPath(); c.arc(x, y - 24 * s, 9 * s, 0.3, Math.PI - 0.3); c.strokeStyle = '#2c2c3a'; c.lineWidth = 2.6 * s; c.stroke();
+  ell(c, x - 40 * s, y + 8 * s, 13 * s, 24 * s, '#2c2c3a', 0.55);
+  ell(c, x + 40 * s, y + 8 * s, 13 * s, 24 * s, '#2c2c3a', -0.55);
+  ell(c, x - 24 * s, y + 34 * s, 17 * s, 11 * s, '#2c2c3a', 0.35);
+  ell(c, x + 24 * s, y + 34 * s, 17 * s, 11 * s, '#2c2c3a', -0.35);
+  // bow on one ear
+  poly(c, [[x + 30 * s, y - 66 * s], [x + 48 * s, y - 76 * s], [x + 47 * s, y - 56 * s]], bow);
+  poly(c, [[x + 30 * s, y - 66 * s], [x + 15 * s, y - 78 * s], [x + 14 * s, y - 57 * s]], bow);
+  circ(c, x + 30 * s, y - 66 * s, 5.5 * s, bow);
+}
+function bamboo(c, x, h, lean) {
+  for (let i = 0; i < 5; i++) {
+    const y = 500 - (h / 5) * i;
+    line(c, x + lean * i * 3, y, x + lean * (i + 1) * 3, y - h / 5, i % 2 ? '#3e9e6b' : '#57b87a', 11);
+    line(c, x + lean * (i + 1) * 3 - 7, y - h / 5, x + lean * (i + 1) * 3 + 7, y - h / 5, '#2a7d4f', 3);
+  }
+  const tx = x + lean * 15, ty = 500 - h;
+  [[-34, -16], [30, -24], [-20, 14], [36, 8]].forEach(([dx, dy]) =>
+    ell(c, tx + dx, ty + dy, 26, 8, '#57b87a', dx < 0 ? 0.55 : -0.55));
+}
+function paintPanda(c, twin, t) {
+  sky(c, '#bfe8d8', '#e6f7df', '#fff3d6', 360);
+  // moon (diff 8)
+  if (twin(8)) circ(c, 520, 66, 30, '#ffe9a8');
+  else {
+    circ(c, 520, 66, 30, '#ffe9a8');
+    circ(c, 534, 56, 26, '#cdeeda');
+  }
+  cloud(c, 150 + Math.sin(t * 0.14) * 6, 58, 0.8, 'rgba(255,255,255,.9)');
+  // bamboo grove
+  [26, 58, 92, 500, 536, 570].forEach((x, i) => bamboo(c, x, 330 + (i % 3) * 46, i < 3 ? 1 : -1));
+  bamboo(c, 128, 252, 1); bamboo(c, 466, 238, -1);
+  c.fillStyle = '#7cc793'; c.fillRect(0, 402, SCENE_W, 98);
+  ell(c, 296, 420, 330, 40, '#93d6a4');
+  // pond
+  ell(c, 408, 456, 150, 42, '#57c2d8');
+  ell(c, 408, 450, 132, 34, '#7fd4e8');
+  const rnd = mulberry32(149);
+  for (let i = 0; i < 14; i++) {
+    c.beginPath(); c.arc(300 + rnd() * 220, 432 + rnd() * 42, 11, Math.PI * 1.1, Math.PI * 1.9);
+    c.strokeStyle = 'rgba(255,255,255,.65)'; c.lineWidth = 2.4; c.stroke();
+  }
+  // koi (diff 3 gone), lotus (diff 4 colour), frog (diff 6 gone)
+  if (!twin(3)) {
+    const kx = 352 + Math.sin(t * 1.4) * 5;
+    ell(c, kx, 458, 24, 10, '#ff8c42', -0.25);
+    poly(c, [[kx - 20, 464], [kx - 38, 474], [kx - 36, 450]], '#ff6b5e');
+    circ(c, kx + 14, 453, 3, '#123'); circ(c, kx - 2, 456, 6, '#ffffff');
+  }
+  ell(c, 470, 438, 24, 9, '#3e9e6b'); ell(c, 512, 466, 20, 8, '#57b87a');
+  [[458, 432], [470, 424], [482, 432]].forEach(([x, y]) =>
+    ell(c, x, y, 9, 15, twin(4) ? '#ffd93b' : '#ff8fb8'));
+  circ(c, 470, 434, 5, '#ffb703');
+  if (!twin(6)) {
+    ell(c, 292, 470, 19, 13, '#57b87a');
+    circ(c, 282, 456, 7, '#57b87a'); circ(c, 302, 456, 7, '#57b87a');
+    circ(c, 282, 455, 3, '#123'); circ(c, 302, 455, 3, '#123');
+    ell(c, 292, 474, 11, 7, '#e6f7df');
+  }
+  // red bridge (diff 1 colour) over the pond's left edge
+  const bridge = twin(1) ? '#2a9d8f' : '#d94f43';
+  c.beginPath(); c.arc(238, 470, 92, Math.PI * 1.08, Math.PI * 1.92);
+  c.strokeStyle = bridge; c.lineWidth = 17; c.stroke();
+  c.beginPath(); c.arc(238, 452, 92, Math.PI * 1.1, Math.PI * 1.9);
+  c.strokeStyle = bridge; c.lineWidth = 6; c.stroke();
+  [168, 204, 238, 272, 308].forEach((x) => {
+    const y = 470 - Math.sqrt(Math.max(0, 92 * 92 - (x - 238) * (x - 238)));
+    line(c, x, y - 16, x, y + 6, bridge, 6);
+  });
+  // stone lantern (diff 2 glow), gate sign (diff 5), butterfly (diff 7)
+  c.fillStyle = '#9aa3ad'; c.fillRect(96, 430, 16, 52);
+  rr(c, 82, 398, 44, 36, 7); c.fillStyle = '#7d8791'; c.fill();
+  rr(c, 92, 406, 24, 20, 4); c.fillStyle = twin(2) ? '#57e6a9' : '#ffd97a'; c.fill();
+  poly(c, [[74, 400], [104, 376], [134, 400]], '#5d666f');
+  circ(c, 104, 372, 6, '#7d8791');
+  line(c, 452, 402, 452, 300, '#8a5a34', 9); line(c, 540, 402, 540, 300, '#8a5a34', 9);
+  c.fillStyle = '#d94f43'; c.fillRect(428, 282, 136, 17); c.fillRect(442, 316, 108, 12);
+  rr(c, 472, 330, 48, 42, 7); c.fillStyle = '#fff3e0'; c.fill();
+  if (twin(5)) heart(c, 496, 352, 13, '#ff6fa5'); else star(c, 496, 351, 14, '#ffb703');
+  const bx = 196 + Math.sin(t * 1.8) * 9, by = 196 + Math.cos(t * 2.3) * 7;
+  ell(c, bx - 13, by, 15, 9, twin(7) ? '#57b6ff' : '#ff8fb8', 0.6);
+  ell(c, bx + 13, by, 15, 9, twin(7) ? '#57b6ff' : '#ff8fb8', -0.6);
+  ell(c, bx, by + 2, 4, 12, '#4a4038');
+  // hero panda (diff 0 bow colour) + cub
+  panda(c, 176, 356, 1.12, twin(0) ? '#57b6ff' : '#ff6fa5');
+  panda(c, 330, 398, 0.58, '#ffd93b');
+  // bamboo snack
+  line(c, 226, 352, 258, 300, '#57b87a', 9);
+  ell(c, 262, 296, 24, 8, '#3e9e6b', -0.5); ell(c, 244, 312, 20, 7, '#57b87a', 0.5);
+}
+
+// ---------------------------------------------------------------- train
+function paintTrain(c, twin, t) {
+  sky(c, '#1d2450', '#3a3a6e', '#8a5a7d', 340);
+  sparkleField(c, 167, 60, 'rgba(255,255,255,.85)', 210);
+  // moon (diff 8)
+  if (twin(8)) circ(c, 84, 70, 32, '#ffe9a8');
+  else { circ(c, 84, 70, 32, '#ffe9a8'); circ(c, 99, 60, 27, '#262c5c'); }
+  cloud(c, 300 + Math.sin(t * 0.12) * 8, 58, 0.85, 'rgba(90,90,140,.75)');
+  // distant rooftops
+  c.fillStyle = '#2c2c52';
+  [[150, 210, 110, 130], [268, 178, 92, 162], [448, 198, 120, 142]].forEach(([x, y, w, h]) => c.fillRect(x, y, w, h));
+  const rnd = mulberry32(181);
+  for (let i = 0; i < 26; i++) windowLit(c, 158 + rnd() * 400, 192 + rnd() * 118, 15, 19, rnd() > 0.35);
+  // station canopy + clock (diff 3 hands) + sign (diff 4)
+  c.fillStyle = '#4a3560'; c.fillRect(0, 150, SCENE_W, 20);
+  for (let i = 0; i < 8; i++) circ(c, 37 + i * 74, 172, 20, '#4a3560');
+  line(c, 296, 170, 296, 192, '#2c2c3a', 5);
+  circ(c, 296, 222, 31, '#fff3e0'); circ(c, 296, 222, 31, null);
+  c.beginPath(); c.arc(296, 222, 31, 0, Math.PI * 2); c.strokeStyle = '#ffb703'; c.lineWidth = 6; c.stroke();
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    circ(c, 296 + Math.cos(a) * 24, 222 + Math.sin(a) * 24, 2.2, '#4a3560');
+  }
+  const ha = twin(3) ? -0.5 : -2.2, ma = twin(3) ? 2.4 : 0.5;
+  line(c, 296, 222, 296 + Math.cos(ha) * 15, 222 + Math.sin(ha) * 15, '#2c2c3a', 5);
+  line(c, 296, 222, 296 + Math.cos(ma) * 22, 222 + Math.sin(ma) * 22, '#d94f43', 4);
+  circ(c, 296, 222, 4, '#2c2c3a');
+  rr(c, 452, 186, 104, 44, 10); c.fillStyle = '#fff3e0'; c.fill();
+  if (twin(4)) heart(c, 478, 209, 13, '#ff6fa5'); else star(c, 478, 208, 14, '#ffb703');
+  c.fillStyle = '#4a3560';
+  [502, 520, 538].forEach((x) => { rr(c, x, 200, 12, 16, 3); c.fill(); });
+  // platform + tracks
+  c.fillStyle = '#5d5470'; c.fillRect(0, 404, SCENE_W, 96);
+  c.fillStyle = '#776c8f'; c.fillRect(0, 404, SCENE_W, 12);
+  c.fillStyle = '#3a3448'; c.fillRect(0, 462, SCENE_W, 38);
+  for (let i = 0; i < 12; i++) c.fillRect(12 + i * 50, 470, 30, 7);
+  line(c, 0, 468, SCENE_W, 468, '#c9ced6', 4); line(c, 0, 488, SCENE_W, 488, '#c9ced6', 4);
+  // train: engine (diff 2 headlight) + two cars (diff 0 colour, diff 1 dark window)
+  const bob = Math.sin(t * 2.1) * 1.6;
+  rr(c, 330, 292 + bob, 238, 112, 18); c.fillStyle = twin(0) ? '#7b5ea7' : '#2a9d8f'; c.fill();
+  c.fillStyle = 'rgba(255,255,255,.22)'; c.fillRect(330, 372 + bob, 238, 12);
+  [352, 408, 464].forEach((x, i) => windowLit(c, x, 312 + bob, 40, 42, !(twin(1) && i === 1)));
+  circ(c, 356, 414, 21, '#2c2c3a'); circ(c, 430, 414, 21, '#2c2c3a'); circ(c, 524, 414, 21, '#2c2c3a');
+  circ(c, 356, 414, 8, '#c9ced6'); circ(c, 430, 414, 8, '#c9ced6'); circ(c, 524, 414, 8, '#c9ced6');
+  rr(c, 36, 282 + bob, 278, 122, 20); c.fillStyle = '#d94f43'; c.fill();
+  c.fillStyle = '#a83a30'; c.fillRect(36, 372 + bob, 278, 14);
+  poly(c, [[36, 282 + bob], [110, 282 + bob], [92, 238 + bob], [52, 238 + bob]], '#b8452f');
+  windowLit(c, 58, 248 + bob, 34, 30, true);
+  c.fillStyle = '#2c2c3a'; c.fillRect(196, 240 + bob, 34, 46);
+  c.fillStyle = '#4a4038'; c.fillRect(188, 230 + bob, 50, 14);
+  for (let i = 0; i < 4; i++) {
+    const sx = 213 + Math.sin(t * 1.7 + i * 1.6) * 7 + i * 13;
+    circ(c, sx, 214 - i * 22 + Math.cos(t * 2 + i) * 3, 13 + i * 6, 'rgba(240,240,250,.72)');
+  }
+  [128, 182, 236].forEach((x) => windowLit(c, x, 306 + bob, 38, 40, true));
+  circ(c, 48, 348 + bob, 15, twin(2) ? '#57e6a9' : '#ffd93b');
+  circ(c, 48, 348 + bob, 26, twin(2) ? 'rgba(87,230,169,.30)' : 'rgba(255,217,59,.34)');
+  circ(c, 86, 414, 24, '#2c2c3a'); circ(c, 176, 414, 24, '#2c2c3a'); circ(c, 272, 414, 24, '#2c2c3a');
+  circ(c, 86, 414, 9, '#c9ced6'); circ(c, 176, 414, 9, '#c9ced6'); circ(c, 272, 414, 9, '#c9ced6');
+  star(c, 150, 362 + bob, 13, '#ffd93b');
+  // bench cat (diff 6), suitcase (diff 5), lamp (diff 7), traveller
+  c.fillStyle = '#8a5a34'; c.fillRect(392, 442, 128, 12); c.fillRect(392, 420, 128, 10);
+  line(c, 404, 454, 404, 478, '#5d3d22', 7); line(c, 508, 454, 508, 478, '#5d3d22', 7);
+  if (!twin(6)) cat(c, 478, 414, 0.95, '#2c2c3a');
+  rr(c, 128, 438, 62, 44, 9); c.fillStyle = twin(5) ? '#57b6ff' : '#ffb703'; c.fill();
+  c.strokeStyle = '#8a5a34'; c.lineWidth = 5;
+  c.beginPath(); c.arc(159, 438, 17, Math.PI, 0); c.stroke();
+  c.fillStyle = 'rgba(90,50,20,.4)'; c.fillRect(152, 438, 13, 44);
+  star(c, 136, 460, 8, '#ff6fa5'); circ(c, 182, 452, 7, '#2a9d8f');
+  line(c, 556, 404, 556, 300, '#2c2c3a', 7);
+  lantern(c, 556, 282, 21, twin(7) ? '#57e6a9' : '#ffd97a', 'rgba(255,205,100,.55)', t);
+  person(c, 84, 492, 0.95, '#7b5ea7', '#f2c49b', '#ffd93b');
+  person(c, 330, 492, 0.82, '#2a9d8f', '#c98a5e', '#d94f43');
+}
+
+
 export const SCENES = [
   {
     name: 'Lantern Market', sub: 'Dusk stalls and paper moons',
@@ -801,6 +1051,51 @@ export const SCENES = [
       [233, 466, 32, 'The bucket turned purple'],
       [330, 324, 40, 'The jumping fish is gone'],
       [510, 76, 26, 'placeholder never used'],
+    ],
+  },
+  {
+    name: 'Balloon Valley', sub: 'Patchwork fields and a sleepy windmill',
+    paint: paintBalloons,
+    diffs: [
+      [150, 138, 58, 'The big balloon changed its stripes'],
+      [402, 112, 44, 'The purple balloon floated away'],
+      [508, 72, 40, 'The sun grew a smile'],
+      [121, 356, 52, 'The barn roof turned teal'],
+      [506, 338, 52, 'One windmill blade turned red'],
+      [404, 450, 40, 'A sheep wandered off'],
+      [258, 372, 52, 'The apples turned yellow'],
+      [37, 427, 32, 'The field sign star became a heart'],
+      [262, 96, 30, 'A bird flew away'],
+    ],
+  },
+  {
+    name: 'Panda Garden', sub: 'Bamboo, koi and one very round panda',
+    paint: paintPanda,
+    diffs: [
+      [209, 283, 34, 'The panda bow turned blue'],
+      [238, 398, 58, 'The bridge turned teal'],
+      [104, 416, 36, 'The stone lantern glows green'],
+      [352, 458, 40, 'The koi swam away'],
+      [470, 430, 34, 'The lotus turned yellow'],
+      [496, 351, 34, 'The gate sign star became a heart'],
+      [292, 466, 32, 'The frog hopped away'],
+      [196, 196, 32, 'The butterfly turned blue'],
+      [520, 66, 38, 'The crescent moon became full'],
+    ],
+  },
+  {
+    name: 'Night Train', sub: 'Steam, a station clock and a bench cat',
+    paint: paintTrain,
+    diffs: [
+      [449, 348, 66, 'The rear carriage turned purple'],
+      [428, 333, 38, 'A carriage window went dark'],
+      [48, 348, 34, 'The headlamp turned green'],
+      [296, 222, 40, 'The station clock hands moved'],
+      [478, 208, 36, 'The station sign star became a heart'],
+      [159, 460, 40, 'The suitcase turned blue'],
+      [478, 410, 40, 'The bench cat slipped away'],
+      [556, 282, 36, 'The platform lantern turned green'],
+      [84, 70, 40, 'The crescent moon became full'],
     ],
   },
 ].map((scene) => ({

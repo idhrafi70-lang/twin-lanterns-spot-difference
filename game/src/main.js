@@ -1,4 +1,5 @@
-// Twin Lanterns: a spot-the-difference game across six illustrated scenes.
+// Twin Lanterns: a spot-the-difference game across nine illustrated scenes,
+// three difficulty modes (Cozy 6 / Classic 8 / Expert 9 differences).
 // Click a difference in either picture (or steer the crosshair with the
 // keyboard). Find every difference before the lantern timer burns down.
 import { SCENES, SCENE_W, SCENE_H } from './scenes.js';
@@ -6,8 +7,11 @@ import { playFound, playWrong, playHint, playClick, playFanfare, playTick, setMu
 
 const W = 1280, H = 720;
 const PANEL_Y = 108, PANEL_X = [26, 662];
-const DIFFS_PER_LEVEL = 8;
-const LEVEL_SECONDS = 150;
+const MODES = [
+  { name: 'COZY', diffs: 6, seconds: 180, hints: 5 },
+  { name: 'CLASSIC', diffs: 8, seconds: 150, hints: 3 },
+  { name: 'EXPERT', diffs: 9, seconds: 120, hints: 2 },
+];
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -26,20 +30,20 @@ function mulberry32(seed) {
   };
 }
 
-// Which 8 of the 9 painted differences are live this run (seeded, stable).
-function pickDiffs(level, seed) {
+// Which painted differences are live this run (seeded, stable per mode).
+function pickDiffs(level, seed, count) {
   const rnd = mulberry32(seed * 1000 + level * 97 + 13);
   const idx = SCENES[level].diffs.map((_, i) => i);
   for (let i = idx.length - 1; i > 0; i--) {
     const j = Math.floor(rnd() * (i + 1));
     [idx[i], idx[j]] = [idx[j], idx[i]];
   }
-  return idx.slice(0, DIFFS_PER_LEVEL).sort((a, b) => a - b);
+  return idx.slice(0, count).sort((a, b) => a - b);
 }
 
 const state = {
   level: 0, active: [], found: new Set(), score: 0, combo: 0, bestCombo: 0,
-  mistakes: 0, hints: 3, timeLeft: LEVEL_SECONDS, mode: 'play',
+  mistakes: 0, hints: 3, timeLeft: 150, levelSeconds: 150, difficulty: 1, mode: 'play',
   message: 'Find 8 differences. Click either picture!',
   messageUntil: 0, hintDiff: -1, hintUntil: 0, wrongMarks: [],
   lens: false, mouse: { x: -99, y: -99 }, cross: { x: 296, y: 250, panel: 0, shown: false },
@@ -56,14 +60,15 @@ function saveStars() {
 
 function startLevel(level, keepScore = false) {
   state.level = ((level % SCENES.length) + SCENES.length) % SCENES.length;
-  state.active = pickDiffs(state.level, seedParam);
+  const cfg = MODES[state.difficulty];
+  state.active = pickDiffs(state.level, seedParam, cfg.diffs);
   state.found = new Set();
-  state.combo = 0; state.mistakes = 0; state.hints = 3;
-  state.timeLeft = LEVEL_SECONDS;
+  state.combo = 0; state.mistakes = 0; state.hints = cfg.hints;
+  state.timeLeft = cfg.seconds; state.levelSeconds = cfg.seconds;
   state.mode = 'play';
   state.hintDiff = -1; state.wrongMarks = [];
   if (!keepScore) state.score = 0;
-  state.message = `${SCENES[state.level].name} — find ${DIFFS_PER_LEVEL} differences!`;
+  state.message = `${SCENES[state.level].name} — ${cfg.name}: find ${cfg.diffs} differences!`;
   state.messageUntil = performance.now() + 2600;
   announce(state.message);
 }
@@ -105,7 +110,7 @@ function guess(panel, sx, sy) {
 function finishLevel() {
   const timeBonus = Math.round(state.timeLeft) * 5;
   state.score += timeBonus;
-  const stars = state.mistakes === 0 && state.hints === 3 ? 3 : state.mistakes <= 3 ? 2 : 1;
+  const stars = state.mistakes === 0 && state.hints === MODES[state.difficulty].hints ? 3 : state.mistakes <= 3 ? 2 : 1;
   state.stars[state.level] = Math.max(state.stars[state.level] || 0, stars);
   saveStars();
   state.mode = 'won';
@@ -244,8 +249,8 @@ function drawHud(now) {
   text('🏮 TWIN LANTERNS', 28, 34, 31, '#ffd166');
   text('spot the difference', 30, 66, 17, '#cbb8ff', 'left', 600);
   // scene name
-  text(`Scene ${state.level + 1}/6 · ${SCENES[state.level].name}`, 392, 34, 25, '#ffffff');
-  text(SCENES[state.level].sub, 394, 66, 16, '#a99bd6', 'left', 600);
+  text(`Scene ${state.level + 1}/9 · ${SCENES[state.level].name}`, 392, 34, 25, '#ffffff');
+  text(`${SCENES[state.level].sub}  ·  ${MODES[state.difficulty].name}`, 394, 66, 16, '#a99bd6', 'left', 600);
   // big remaining counter (the number a judge must read at a glance)
   const left = remaining();
   rr(872, 12, 196, 72, 20);
@@ -266,19 +271,20 @@ function drawHud(now) {
   text(`⏱ ${mm}:${ss}`, 1100, 88, 20, secs <= 20 ? '#ff6b7a' : '#cbb8ff');
   // timer bar across the top of the panels
   rr(26, 92, 1228, 8, 4); ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fill();
-  rr(26, 92, 1228 * Math.max(0, state.timeLeft / LEVEL_SECONDS), 8, 4);
+  rr(26, 92, 1228 * Math.max(0, state.timeLeft / state.levelSeconds), 8, 4);
   ctx.fillStyle = secs <= 20 ? '#ff4757' : '#ffb703'; ctx.fill();
 }
 
 function drawBottom(now) {
   buttons.length = 0;
   const y = 624;
-  button('hint', 26, y, 196, `💡 HINT ×${state.hints}  (H)`);
-  button('lens', 238, y, 196, state.lens ? '🔍 LENS ON (Z)' : '🔍 LENS (Z)', state.lens);
-  button('levels', 450, y, 196, '🗺 SCENES (Esc)');
-  button('restart', 662, y, 196, '↻ RESTART (R)');
-  button('sound', 874, y, 196, isMuted() ? '🔇 SOUND OFF (M)' : '🔊 SOUND ON (M)');
-  button('next', 1086, y, 168, 'NEXT ▶');
+  button('hint', 26, y, 168, `💡 HINT ×${state.hints} (H)`);
+  button('lens', 206, y, 168, state.lens ? '🔍 LENS ON (Z)' : '🔍 LENS (Z)', state.lens);
+  button('levels', 386, y, 168, '🗺 SCENES (Esc)');
+  button('difficulty', 566, y, 196, `🎚 ${MODES[state.difficulty].name} (D)`, state.difficulty === 2);
+  button('restart', 774, y, 168, '↻ RESTART (R)');
+  button('sound', 954, y, 168, isMuted() ? '🔇 SOUND OFF' : '🔊 SOUND ON');
+  button('next', 1134, y, 120, 'NEXT ▶');
   if (now < state.messageUntil || state.mode === 'play') {
     text(state.message, W / 2, 700, 19, '#ffe9b0', 'center', 700);
   }
@@ -291,17 +297,17 @@ function drawOverlay(now) {
   ctx.fillStyle = '#2b2154'; ctx.fill();
   ctx.strokeStyle = '#ffb703'; ctx.lineWidth = 4; ctx.stroke();
   if (state.mode === 'levels') {
-    text('CHOOSE A SCENE', W / 2, 216, 36, '#ffd166', 'center', 900);
+    text('CHOOSE A SCENE', W / 2, 212, 36, '#ffd166', 'center', 900);
     SCENES.forEach((scene, i) => {
-      const x = 386 + (i % 2) * 262, y = 252 + Math.floor(i / 2) * 86;
-      buttons.push({ id: `level-${i}`, x, y, w: 246, h: 72 });
-      rr(x, y, 246, 72, 16);
+      const x = 366 + (i % 3) * 186, y = 240 + Math.floor(i / 3) * 84;
+      buttons.push({ id: `level-${i}`, x, y, w: 172, h: 72 });
+      rr(x, y, 172, 72, 16);
       ctx.fillStyle = i === state.level ? '#ffb703' : 'rgba(255,255,255,.12)'; ctx.fill();
-      text(`${i + 1}. ${scene.name}`, x + 18, y + 26, 21, i === state.level ? '#2c1c02' : '#fff', 'left');
+      text(`${i + 1}. ${scene.name}`, x + 12, y + 26, 17, i === state.level ? '#2c1c02' : '#fff', 'left');
       const st = state.stars[i] || 0;
-      text('★★★'.slice(0, st) + '☆☆☆'.slice(0, 3 - st), x + 18, y + 54, 20, i === state.level ? '#7a4b02' : '#ffd166', 'left');
+      text('★★★'.slice(0, st) + '☆☆☆'.slice(0, 3 - st), x + 12, y + 54, 19, i === state.level ? '#7a4b02' : '#ffd166', 'left');
     });
-    text('Click a scene, or press 1–6', W / 2, 528, 18, '#cbb8ff', 'center', 600);
+    text('Click a scene, or press 1–9  ·  D changes difficulty', W / 2, 524, 18, '#cbb8ff', 'center', 600);
   } else if (state.mode === 'paused') {
     text('⏸ PAUSED', W / 2, 280, 52, '#ffd166', 'center', 900);
     text('Press P or click to keep hunting', W / 2, 348, 22, '#fff', 'center', 600);
@@ -383,6 +389,7 @@ function pressButton(id) {
   if (id === 'hint') useHint();
   else if (id === 'lens') state.lens = !state.lens;
   else if (id === 'levels') state.mode = state.mode === 'levels' ? 'play' : 'levels';
+  else if (id === 'difficulty') { state.difficulty = (state.difficulty + 1) % MODES.length; startLevel(state.level, true); }
   else if (id === 'restart') startLevel(state.level, true);
   else if (id === 'sound') setMuted(!isMuted());
   else if (id === 'next') startLevel(state.level + 1, true);
@@ -437,7 +444,8 @@ window.addEventListener('keydown', (event) => {
   else if (key === 'r') startLevel(state.level, true);
   else if (key === 'p') state.mode = state.mode === 'paused' ? 'play' : state.mode === 'play' ? 'paused' : state.mode;
   else if (key === 'escape') state.mode = state.mode === 'levels' ? 'play' : 'levels';
-  else if (key >= '1' && key <= '6') startLevel(Number(key) - 1, true);
+  else if (key >= '1' && key <= '9') startLevel(Number(key) - 1, true);
+  else if (key === 'd') { state.difficulty = (state.difficulty + 1) % MODES.length; startLevel(state.level, true); }
   else if (key === 'n' && state.mode === 'won') startLevel(state.level + 1, true);
 });
 
@@ -445,19 +453,20 @@ window.addEventListener('keydown', (event) => {
 loadStars();
 const SHOTS = {
   cover: { level: 0, found: 4, score: 1450, combo: 4, time: 107, message: 'Found! The sign star became a heart  +175' },
-  harbor: { level: 1, found: 3, score: 950, combo: 3, time: 121, message: 'Found! The lighthouse stripes changed  +150' },
+  fair: { level: 6, found: 4, score: 1250, combo: 4, time: 104, message: 'Found! The big balloon changed its stripes  +175' },
   cabin: { level: 2, found: 5, score: 1900, combo: 5, time: 88, lens: true, mouse: { x: 1128, y: 512 }, message: 'Lens on — zoom into either picture (Z)' },
-  bookshop: { level: 4, found: 2, score: 620, combo: 2, time: 134, hint: true, message: 'The gold ring hides one difference…' },
+  panda: { level: 7, found: 3, score: 950, combo: 3, time: 96, difficulty: 2, hint: true, message: 'EXPERT — the gold ring hides one difference…' },
 };
 if (shotMode && SHOTS[shotMode]) {
   const s = SHOTS[shotMode];
+  if (s.difficulty !== undefined) state.difficulty = s.difficulty;
   startLevel(s.level);
   state.active.slice(0, s.found).forEach((i) => state.found.add(i));
   state.score = s.score; state.combo = s.combo; state.timeLeft = s.time;
   state.message = s.message; state.messageUntil = Infinity;
   if (s.lens) { state.lens = true; state.mouse = s.mouse; }
   if (s.hint) {
-    state.hints = 2;
+    state.hints = Math.max(0, MODES[state.difficulty].hints - 1);
     state.hintDiff = state.active[s.found];
     state.hintUntil = performance.now() + 950;
   }
@@ -472,7 +481,7 @@ window.__twinLanterns = {
   state: () => ({
     level: state.level, mode: state.mode, found: state.found.size,
     remaining: remaining(), score: state.score, mistakes: state.mistakes,
-    hints: state.hints, active: [...state.active],
+    hints: state.hints, difficulty: MODES[state.difficulty].name, active: [...state.active],
   }),
   diffScreenPos: (panel, i) => {
     const d = SCENES[state.level].diffs[state.active[i]];
